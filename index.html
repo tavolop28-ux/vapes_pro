@@ -505,25 +505,25 @@
 
     // Configuración directa de Firebase Firestore (Proyecto: vapes-3e591)
     const firebaseConfig = {
-      apiKey: "AIzaSyAQn0deG7GEfEA_J9qmDYiqL3WvNXQCitw",
-      authDomain: "vapes-3e591.firebaseapp.com",
-      projectId: "vapes-3e591",
-      storageBucket: "vapes-3e591.firebasestorage.app",
-      messagingSenderId: "966202962991",
-      appId: "1:966202962991:web:684ea78515d1edd38c82da",
-      measurementId: "G-2RBPK9B8NQ"
+  apiKey: "AIzaSyAQn0deG7GEfEA_J9qmDYiqL3WvNXQCitw",
+  authDomain: "vapes-3e591.firebaseapp.com",
+  projectId: "vapes-3e591",
+  storageBucket: "vapes-3e591.firebasestorage.app",
+  messagingSenderId: "966202962991",
+  appId: "1:966202962991:web:684ea78515d1edd38c82da",
+  measurementId: "G-2RBPK9B8NQ"
     };
 
     let db = null;
 
     // Estado en memoria sincronizado con Firestore
-    const state = {
-      inventory: [],
-      sales: [],
-      cash: [],
-      activeTab: 'inventory',
-      categoryFilter: 'Todos',
-      salesFilter: 'ALL'
+    const estado = {
+  inventario: [],
+  ventas: [],
+  efectivo: [],
+  pestanaActiva: 'inventario',
+  filtroCategoria: 'Todos',
+  filtroVentas: 'TODOS'
     };
 
     // Referencias directas a las colecciones solicitadas en Firestore

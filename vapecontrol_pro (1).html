@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VapeControl Pro • Gestión de Inventario & Caja</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            neon: {
+              DEFAULT: '#00ff88',
+              dim: '#10b981',
+              glow: 'rgba(0, 255, 136, 0.15)'
+            },
+            surface: {
+              base: '#070a0f',
+              card: '#0d131d',
+              hover: '#131c2b',
+              border: '#1e293b'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0a0f1a;
+      background-image: 
+        linear-gradient(to right, rgba(30, 41, 59, 0.18) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.18) 1px, transparent 1px);
+      background-size: 32px 32px;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .neon-card {
+      border-color: rgba(0, 255, 136, 0.45);
+      box-shadow: 0 0 24px rgba(0, 255, 136, 0.12), inset 0 0 12px rgba(0, 255, 136, 0.04);
+    }
+    .neon-btn {
+      background: linear-gradient(135deg, #00ff88 0%, #10b981 100%);
+      color: #04140d;
+      box-shadow: 0 0 18px rgba(0, 255, 136, 0.3);
+    }
+    .neon-btn:hover {
+      box-shadow: 0 0 26px rgba(0, 255, 136, 0.48);
+      filter: brightness(1.05);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070a0f; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-[#00ff88] selection:text-black">
+
+  <!-- Toast / Notificaciones personalizadas -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Header Principal -->
+  <header class="sticky top-0 z-30 bg-[#0a0f1a]/85 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Logo & Estado de Nube -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#00ff88]/10 border border-[#00ff88]/40 flex items-center justify-center shadow-[0_0_15px_rgba(0,255,136,0.2)]">
+            <i data-lucide="zap" class="w-5 h-5 sm:w-6 sm:h-6 text-[#00ff88]"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-none">
+                VapeControl <span class="text-[#00ff88]">Pro</span>
+              </h1>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">SYS v1.0</span>
+            </div>
+            <div class="flex items-center gap-2 mt-1">
+              <p class="text-[11px] sm:text-xs text-slate-400">Control de Vapes & Caja • Inversionista Único</p>
+              <span id="cloud-status" class="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Conectando...
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Acciones Rápidas -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openProductModal()" class="neon-btn flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all active:scale-95">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Agregar Vape</span>
+        </button>
+        <button onclick="openSaleModal()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/20 transition-all active:scale-95">
+          <i data-lucide="dollar-sign" class="w-4 h-4"></i>
+          <span>Registrar Venta</span>
+        </button>
+        <div class="flex items-center gap-1.5 w-full sm:w-auto justify-end">
+          <button onclick="exportJSON()" title="Exportar respaldo JSON" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-surface-card text-slate-300 border border-slate-700/80 hover:border-slate-500 hover:text-white transition-all">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Exportar JSON</span>
+          </button>
+          <label title="Importar respaldo JSON" class="flex-1 sm:flex-none cursor-pointer inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-surface-card text-slate-300 border border-slate-700/80 hover:border-slate-500 hover:text-white transition-all">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Importar JSON</span>
+            <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importJSON(event)" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- 1. Dashboard / Resumen Superior (KPIs en vivo) -->
+    <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+      <!-- KPI: Capital Invertido en Stock -->
+      <div class="bg-surface-card border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-400">Invertido en Stock</span>
+          <span class="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+            <i data-lucide="package" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="mt-3">
+          <div id="kpi-stock-cost" class="text-xl sm:text-2xl font-mono font-bold text-white">$0</div>
+          <p class="text-[11px] text-slate-500 mt-0.5">Costo de mercancía actual</p>
+        </div>
+      </div>
+
+      <!-- KPI: Ingresos Totales -->
+      <div class="bg-surface-card border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-400">Ingresos Totales</span>
+          <span class="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+            <i data-lucide="trending-up" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="mt-3">
+          <div id="kpi-revenue-total" class="text-xl sm:text-2xl font-mono font-bold text-cyan-400">$0</div>
+          <p id="kpi-revenue-breakdown" class="text-[11px] font-mono text-slate-400 mt-0.5">Cobrado: $0 | Fiado: $0</p>
+        </div>
+      </div>
+
+      <!-- KPI: Ganancia Neta Real (Destacada Neón) -->
+      <div class="col-span-2 md:col-span-1 bg-surface-card border neon-card rounded-2xl p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-emerald-300">Ganancia Neta Real</span>
+          <span class="w-8 h-8 rounded-lg bg-[#00ff88]/15 border border-[#00ff88]/40 flex items-center justify-center text-[#00ff88]">
+            <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="mt-3">
+          <div id="kpi-net-profit" class="text-2xl sm:text-2xl font-mono font-bold text-[#00ff88]">$0</div>
+          <p class="text-[11px] text-emerald-400/70 mt-0.5">Utilidad sobre ventas cobradas</p>
+        </div>
+      </div>
+
+      <!-- KPI: Unidades en Stock -->
+      <div class="bg-surface-card border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-400">Unidades en Stock</span>
+          <span class="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="mt-3">
+          <div id="kpi-units" class="text-xl sm:text-2xl font-mono font-bold text-white">0 pzs</div>
+          <p id="kpi-models" class="text-[11px] text-slate-500 mt-0.5">0 modelos registrados</p>
+        </div>
+      </div>
+
+      <!-- KPI: Alertas de Stock Bajo (Clicable) -->
+      <button onclick="filterLowStockQuick()" class="text-left bg-surface-card border border-slate-800 hover:border-rose-500/50 rounded-2xl p-4 flex flex-col justify-between transition-all group">
+        <div class="flex items-center justify-between gap-2 w-full">
+          <span class="text-xs font-medium text-slate-400 group-hover:text-rose-300 transition-colors">Alertas Stock Bajo</span>
+          <span class="w-8 h-8 rounded-lg bg-rose-500/10 border border-rose-500/25 flex items-center justify-center text-rose-400">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="mt-3">
+          <div id="kpi-low-stock" class="text-xl sm:text-2xl font-mono font-bold text-rose-400">0 alertas</div>
+          <p class="text-[11px] text-slate-500 mt-0.5">Clic para filtrar urgentes</p>
+        </div>
+      </button>
+    </section>
+
+    <!-- 2. Navegación por 3 Pestañas Principales -->
+    <nav class="bg-surface-card border border-slate-800 rounded-2xl p-1.5 flex flex-col sm:flex-row gap-1.5">
+      <button id="tab-btn-inventory" onclick="switchTab('inventory')" class="tab-btn flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all">
+        <i data-lucide="layout-grid" class="w-4 h-4"></i>
+        <span>1. Inventario de Vapes</span>
+      </button>
+      <button id="tab-btn-sales" onclick="switchTab('sales')" class="tab-btn flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all">
+        <i data-lucide="receipt" class="w-4 h-4"></i>
+        <span>2. Ventas & Fiados</span>
+      </button>
+      <button id="tab-btn-cash" onclick="switchTab('cash')" class="tab-btn flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all">
+        <i data-lucide="wallet" class="w-4 h-4"></i>
+        <span>3. Caja, Gastos & Capital</span>
+      </button>
+    </nav>
+
+    <!-- PESTAÑA 1: INVENTARIO DE VAPES -->
+    <section id="tab-inventory" class="space-y-4">
+      <!-- Barra de Búsqueda y Filtros -->
+      <div class="bg-surface-card border border-slate-800 rounded-2xl p-3 sm:p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="search-input" type="text" oninput="renderInventory()" placeholder="Buscar por marca, modelo, sabor o puffs (ej. Geek Bar, Sandia, 15000)..." class="w-full bg-[#070a0f] border border-slate-700/80 focus:border-[#00ff88]/60 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-colors" />
+          </div>
+          <div class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-[#070a0f] border border-slate-800 text-xs font-mono text-slate-400 whitespace-nowrap">
+            Mostrando: <span id="showing-count" class="text-[#00ff88] font-bold mx-1.5">0</span> modelos
+          </div>
+        </div>
+        <!-- Filtros por Categoría -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setCategoryFilter('Todos')" data-cat="Todos" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all">Todos</button>
+          <button onclick="setCategoryFilter('Desechables')" data-cat="Desechables" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all">Desechables</button>
+          <button onclick="setCategoryFilter('Pods')" data-cat="Pods" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all">Pods</button>
+          <button onclick="setCategoryFilter('Cartuchos')" data-cat="Cartuchos" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all">Cartuchos</button>
+          <button onclick="setCategoryFilter('Líquidos')" data-cat="Líquidos" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all">Líquidos</button>
+          <button onclick="setCategoryFilter('Accesorios')" data-cat="Accesorios" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all">Accesorios</button>
+          <button onclick="setCategoryFilter('LOW_STOCK')" data-cat="LOW_STOCK" class="cat-pill inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all">
+            <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Stock Bajo
+          </button>
+        </div>
+      </div>
+
+      <!-- Contenedor de Productos (Grid de Tarjetas Responsivas) -->
+      <div id="inventory-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+
+      <!-- Estado Vacío -->
+      <div id="inventory-empty" class="hidden bg-surface-card border border-dashed border-slate-700 rounded-2xl p-10 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-slate-800/80 flex items-center justify-center mx-auto text-slate-400 mb-3">
+          <i data-lucide="box" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-sm font-bold text-white">No hay productos para mostrar</h3>
+        <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">Agrega tu primer vape al inventario o cambia los filtros de búsqueda.</p>
+        <button onclick="openProductModal()" class="neon-btn mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold">
+          <i data-lucide="plus" class="w-4 h-4"></i> Agregar Vape
+        </button>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: VENTAS & FIADOS -->
+    <section id="tab-sales" class="hidden space-y-4">
+      <div class="bg-surface-card border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-white">Historial de Ventas & Fiados</h2>
+          <p class="text-xs text-slate-400">Al registrar una venta se descuenta el stock automáticamente en la nube.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="setSalesFilter('ALL')" data-sfilter="ALL" class="sales-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-all">Todas</button>
+          <button onclick="setSalesFilter('Pagado')" data-sfilter="Pagado" class="sales-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-all">Cobradas</button>
+          <button onclick="setSalesFilter('Fiado')" data-sfilter="Fiado" class="sales-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-all">Fiadas / Pendientes</button>
+          <button onclick="openSaleModal()" class="neon-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nueva Venta
+          </button>
+        </div>
+      </div>
+
+      <div id="sales-list" class="space-y-2.5"></div>
+
+      <div id="sales-empty" class="hidden bg-surface-card border border-dashed border-slate-700 rounded-2xl p-10 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-slate-800/80 flex items-center justify-center mx-auto text-slate-400 mb-3">
+          <i data-lucide="receipt" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-sm font-bold text-white">Sin ventas registradas</h3>
+        <p class="text-xs text-slate-400 mt-1">Registra tu primera venta en efectivo, transferencia o fiado.</p>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: CAJA, GASTOS & CAPITAL -->
+    <section id="tab-cash" class="hidden space-y-4">
+      <!-- Resumen Financiero Inversionista Único -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-surface-card border border-slate-800 rounded-2xl p-4">
+          <span class="text-xs text-slate-400">Capital Aportado</span>
+          <div id="cash-capital" class="text-xl sm:text-2xl font-mono font-bold text-blue-400 mt-1">$0</div>
+          <p class="text-[10px] text-slate-500 mt-0.5">Inversión inicial y aportes</p>
+        </div>
+        <div class="bg-surface-card border border-slate-800 rounded-2xl p-4">
+          <span class="text-xs text-slate-400">Recuperado (Cobrado)</span>
+          <div id="cash-collected" class="text-xl sm:text-2xl font-mono font-bold text-cyan-400 mt-1">$0</div>
+          <p class="text-[10px] text-slate-500 mt-0.5">Entradas por ventas pagadas</p>
+        </div>
+        <div class="bg-surface-card border border-slate-800 rounded-2xl p-4">
+          <span class="text-xs text-slate-400">Gastos Operativos</span>
+          <div id="cash-expenses" class="text-xl sm:text-2xl font-mono font-bold text-rose-400 mt-1">$0</div>
+          <p class="text-[10px] text-slate-500 mt-0.5">Envíos, pasajes, resurtido</p>
+        </div>
+        <div class="bg-surface-card border neon-card rounded-2xl p-4">
+          <span class="text-xs text-emerald-300 font-semibold">Utilidad / Caja Disponible</span>
+          <div id="cash-available" class="text-xl sm:text-2xl font-mono font-bold text-[#00ff88] mt-1">$0</div>
+          <p class="text-[10px] text-emerald-400/70 mt-0.5">Aportes + Cobrado − Gastos</p>
+        </div>
+      </div>
+
+      <!-- Acciones de Caja -->
+      <div class="bg-surface-card border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-white">Movimientos de Caja & Gastos</h2>
+          <p class="text-xs text-slate-400">Lleva el control exacto de tu dinero como único inversionista.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openCashModal('Gasto')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/40 hover:bg-rose-500/25 transition-all">
+            <i data-lucide="minus-circle" class="w-4 h-4"></i> Registrar Gasto / Resurtido
+          </button>
+          <button onclick="openCashModal('Capital')" class="neon-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> Aportar Capital
+          </button>
+        </div>
+      </div>
+
+      <div id="cash-list" class="space-y-2.5"></div>
+
+      <div id="cash-empty" class="hidden bg-surface-card border border-dashed border-slate-700 rounded-2xl p-10 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-slate-800/80 flex items-center justify-center mx-auto text-slate-400 mb-3">
+          <i data-lucide="wallet" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-sm font-bold text-white">Sin movimientos de caja</h3>
+        <p class="text-xs text-slate-400 mt-1">Registra tu capital inicial o algún gasto operativo (envíos, pasajes, etc.).</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pie de página -->
+  <footer class="border-t border-slate-800/60 py-4 text-center text-[11px] text-slate-500 font-mono">
+    VapeControl Pro • Sincronización en tiempo real en la nube
+  </footer>
+
+  <!-- MODAL 1: AGREGAR / EDITAR VAPE -->
+  <div id="product-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-surface-card border border-slate-700 rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between p-4 border-b border-slate-800">
+        <h3 id="product-modal-title" class="text-base font-bold text-white">Agregar Vape</h3>
+        <button onclick="closeModal('product-modal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="product-form" onsubmit="saveProduct(event)" class="p-4 space-y-3.5">
+        <input type="hidden" id="prod-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Marca *</label>
+            <input id="prod-brand" required placeholder="Ej. Geek Bar, Lost Mary" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#00ff88]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Modelo *</label>
+            <input id="prod-model" required placeholder="Ej. Pulse 15000" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#00ff88]" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Sabor *</label>
+            <input id="prod-flavor" required placeholder="Ej. Blue Razz Ice" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#00ff88]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Puffs / Capacidad</label>
+            <input id="prod-puffs" placeholder="Ej. 15000 puffs / 30ml" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#00ff88]" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Categoría *</label>
+          <select id="prod-category" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#00ff88]">
+            <option value="Desechables">Desechables</option>
+            <option value="Pods">Pods</option>
+            <option value="Cartuchos">Cartuchos</option>
+            <option value="Líquidos">Líquidos</option>
+            <option value="Accesorios">Accesorios</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Stock *</label>
+            <input id="prod-stock" type="number" min="0" required value="0" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none focus:border-[#00ff88]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Stock Mín.</label>
+            <input id="prod-min-stock" type="number" min="0" required value="2" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none focus:border-[#00ff88]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Costo ($) *</label>
+            <input id="prod-cost" type="number" min="0" step="0.01" required placeholder="0" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none focus:border-[#00ff88]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Venta ($) *</label>
+            <input id="prod-price" type="number" min="0" step="0.01" required placeholder="0" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none focus:border-[#00ff88]" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+          <button type="button" onclick="closeModal('product-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700">Cancelar</button>
+          <button type="submit" class="neon-btn px-5 py-2 rounded-xl text-xs font-bold">Guardar Vape</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: REGISTRAR VENTA -->
+  <div id="sale-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-surface-card border border-slate-700 rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between p-4 border-b border-slate-800">
+        <h3 class="text-base font-bold text-white">Registrar Venta / Fiado</h3>
+        <button onclick="closeModal('sale-modal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="sale-form" onsubmit="saveSale(event)" class="p-4 space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Seleccionar Vape del Inventario *</label>
+          <select id="sale-product" required onchange="onSaleProductChange()" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#00ff88]"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Cantidad *</label>
+            <input id="sale-qty" type="number" min="1" value="1" required oninput="updateSaleTotalPreview()" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none focus:border-[#00ff88]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Precio Final Unit. ($) *</label>
+            <input id="sale-unit-price" type="number" min="0" step="0.01" required oninput="updateSaleTotalPreview()" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none focus:border-[#00ff88]" />
+          </div>
+        </div>
+        <div class="bg-[#070a0f] border border-slate-800 rounded-xl p-3 flex items-center justify-between text-xs font-mono">
+          <span class="text-slate-400">Total Venta:</span>
+          <span id="sale-total-preview" class="text-base font-bold text-[#00ff88]">$0</span>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Tipo de Pago *</label>
+          <select id="sale-payment" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#00ff88]">
+            <option value="Pagado|Efectivo">Pagado — Efectivo</option>
+            <option value="Pagado|Transferencia">Pagado — Transferencia</option>
+            <option value="Fiado|Fiado">Fiado / Pendiente de pago</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Cliente</label>
+          <input id="sale-customer" placeholder="Nombre del cliente (opcional o requerido si es fiado)" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#00ff88]" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Notas</label>
+          <input id="sale-notes" placeholder="Ej. Entregado en punto medio" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#00ff88]" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+          <button type="button" onclick="closeModal('sale-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700">Cancelar</button>
+          <button type="submit" class="neon-btn px-5 py-2 rounded-xl text-xs font-bold">Registrar Venta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: REGISTRAR GASTO / CAPITAL -->
+  <div id="cash-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-surface-card border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl">
+      <div class="flex items-center justify-between p-4 border-b border-slate-800">
+        <h3 id="cash-modal-title" class="text-base font-bold text-white">Registrar Movimiento de Caja</h3>
+        <button onclick="closeModal('cash-modal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="cash-form" onsubmit="saveCashMove(event)" class="p-4 space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Tipo de Movimiento *</label>
+          <select id="cash-type" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#00ff88]">
+            <option value="Gasto">Gasto Operativo / Resurtido</option>
+            <option value="Capital">Aporte de Capital (Inversionista)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Concepto / Descripción *</label>
+          <input id="cash-concept" required placeholder="Ej. Envío paquetería, Pasajes, Capital inicial" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#00ff88]" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Monto ($) *</label>
+          <input id="cash-amount" type="number" min="0.01" step="0.01" required placeholder="0.00" class="w-full bg-[#070a0f] border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none focus:border-[#00ff88]" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+          <button type="button" onclick="closeModal('cash-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700">Cancelar</button>
+          <button type="submit" class="neon-btn px-5 py-2 rounded-xl text-xs font-bold">Guardar Movimiento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase + Lógica de la App -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Configuración directa de Firebase Firestore (Proyecto: vapes-3e591)
+    const firebaseConfig = {
+      apiKey: "AIzaSyAQn0deG7GEfEA_J9qmDYiqL3WvNXQCitw",
+      authDomain: "vapes-3e591.firebaseapp.com",
+      projectId: "vapes-3e591",
+      storageBucket: "vapes-3e591.firebasestorage.app",
+      messagingSenderId: "966202962991",
+      appId: "1:966202962991:web:684ea78515d1edd38c82da",
+      measurementId: "G-2RBPK9B8NQ"
+    };
+
+    let db = null;
+
+    // Estado en memoria sincronizado con Firestore
+    const state = {
+      inventory: [],
+      sales: [],
+      cash: [],
+      activeTab: 'inventory',
+      categoryFilter: 'Todos',
+      salesFilter: 'ALL'
+    };
+
+    // Referencias directas a las colecciones solicitadas en Firestore
+    function colRef(name) {
+      return collection(db, name);
+    }
+    function docRef(name, id) {
+      return doc(db, name, id);
+    }
+
+    // Formato de moneda
+    const fmt = (n) => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+    // Toast personalizado (sin alert/confirm)
+    window.showToast = function(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+        : type === 'info'
+          ? 'bg-slate-900/95 border-cyan-500/50 text-cyan-200'
+          : 'bg-emerald-950/95 border-[#00ff88]/50 text-emerald-200';
+      el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs font-medium shadow-xl backdrop-blur-md transition-all ${colors}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+    };
+
+    function updateCloudBadge(online, text) {
+      const badge = document.getElementById('cloud-status');
+      if (online) {
+        badge.className = 'inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-[#00ff88] border border-[#00ff88]/30';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#00ff88]"></span> ${text || '🟢 En línea (Firestore)'}`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/10 text-rose-300 border border-rose-500/30';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> ${text || 'Error Firestore'}`;
+      }
+    }
+
+    // Inicializar Firebase Firestore y escuchar en tiempo real
+    function initFirebase() {
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        updateCloudBadge(true, 'En línea (Firestore)');
+        subscribeCollections();
+      } catch (err) {
+        console.error('Error Firebase:', err);
+        updateCloudBadge(false, 'Error conexión');
+        showToast('Error al conectar con Firestore: ' + (err.message || err), 'error');
+        renderAll();
+      }
+    }
+
+    // Escuchar colecciones en tiempo real
+    function subscribeCollections() {
+      if (!db) return;
+
+      onSnapshot(colRef('vape_inventory'), (snap) => {
+        state.inventory = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        state.inventory.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        updateCloudBadge(true, 'En línea (Firestore)');
+        renderAll();
+      }, (err) => {
+        console.error('Error vape_inventory:', err);
+        updateCloudBadge(false, 'Sin permisos Firestore');
+        showToast('Revisa las reglas de Firestore (vape_inventory)', 'error');
+      });
+
+      onSnapshot(colRef('vape_sales'), (snap) => {
+        state.sales = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        state.sales.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        renderAll();
+      }, (err) => {
+        console.error('Error vape_sales:', err);
+        updateCloudBadge(false, 'Sin permisos Firestore');
+      });
+
+      onSnapshot(colRef('vape_cash_movements'), (snap) => {
+        state.cash = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        state.cash.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        renderAll();
+      }, (err) => {
+        console.error('Error vape_cash_movements:', err);
+        updateCloudBadge(false, 'Sin permisos Firestore');
+      });
+    }
+
+    // Renderizado General
+    function renderAll() {
+      renderKPIs();
+      renderTabsUI();
+      renderInventory();
+      renderSales();
+      renderCash();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderKPIs() {
+      const stockCost = state.inventory.reduce((acc, p) => acc + (Number(p.cost) * Number(p.stock)), 0);
+      const totalUnits = state.inventory.reduce((acc, p) => acc + Number(p.stock), 0);
+      const lowStockCount = state.inventory.filter(p => Number(p.stock) <= Number(p.minStock)).length;
+      const totalExpenses = state.cash.filter(c => c.type === 'Gasto').reduce((acc, c) => acc + Number(c.amount), 0);
+
+      let cobrado = 0, fiado = 0, salesProfit = 0;
+      state.sales.forEach(s => {
+        const total = Number(s.totalPrice || 0);
+        const profit = Number(s.profit || 0);
+        if (s.status === 'Pagado') {
+          cobrado += total;
+          salesProfit += profit;
+        } else {
+          fiado += total;
+        }
+      });
+
+      const netProfit = salesProfit - totalExpenses;
+
+      document.getElementById('kpi-stock-cost').textContent = fmt(stockCost);
+      document.getElementById('kpi-revenue-total').textContent = fmt(cobrado + fiado);
+      document.getElementById('kpi-revenue-breakdown').textContent = `Cobrado: ${fmt(cobrado)} | Fiado: ${fmt(fiado)}`;
+      document.getElementById('kpi-net-profit').textContent = fmt(netProfit);
+      document.getElementById('kpi-units').textContent = `${totalUnits} pzs`;
+      document.getElementById('kpi-models').textContent = `${state.inventory.length} modelos registrados`;
+      document.getElementById('kpi-low-stock').textContent = `${lowStockCount} ${lowStockCount === 1 ? 'alerta' : 'alertas'}`;
+    }
+
+    function renderTabsUI() {
+      ['inventory', 'sales', 'cash'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (state.activeTab === t) {
+          sec.classList.remove('hidden');
+          btn.className = 'tab-btn flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-[#00ff88] to-[#10b981] text-[#04140d] shadow-[0_0_16px_rgba(0,255,136,0.28)] transition-all';
+        } else {
+          sec.classList.add('hidden');
+          btn.className = 'tab-btn flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all';
+        }
+      });
+
+      document.querySelectorAll('.cat-pill').forEach(pill => {
+        const cat = pill.getAttribute('data-cat');
+        if (state.categoryFilter === cat) {
+          pill.className = cat === 'LOW_STOCK'
+            ? 'cat-pill inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-bold border border-rose-500 bg-rose-500/20 text-rose-300 transition-all'
+            : 'cat-pill px-3.5 py-1.5 rounded-full text-xs font-bold border border-[#00ff88] bg-[#00ff88] text-[#04140d] transition-all';
+        } else {
+          pill.className = cat === 'LOW_STOCK'
+            ? 'cat-pill inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-rose-500/40 bg-rose-500/5 text-rose-400 hover:bg-rose-500/15 transition-all'
+            : 'cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border border-slate-700 bg-[#070a0f] text-slate-300 hover:border-slate-500 transition-all';
+        }
+      });
+
+      document.querySelectorAll('.sales-pill').forEach(pill => {
+        const f = pill.getAttribute('data-sfilter');
+        if (state.salesFilter === f) {
+          pill.className = 'sales-pill px-3 py-1.5 rounded-full text-xs font-bold border border-[#00ff88] bg-[#00ff88]/15 text-[#00ff88] transition-all';
+        } else {
+          pill.className = 'sales-pill px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-700 bg-[#070a0f] text-slate-300 hover:border-slate-500 transition-all';
+        }
+      });
+    }
+
+    function renderInventory() {
+      const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
+      const filtered = state.inventory.filter(p => {
+        const matchesCat = state.categoryFilter === 'Todos'
+          ? true
+          : state.categoryFilter === 'LOW_STOCK'
+            ? Number(p.stock) <= Number(p.minStock)
+            : p.category === state.categoryFilter;
+        const hay = `${p.brand} ${p.model} ${p.flavor} ${p.puffs} ${p.category}`.toLowerCase();
+        return matchesCat && (!q || hay.includes(q));
+      });
+
+      document.getElementById('showing-count').textContent = filtered.length;
+      const grid = document.getElementById('inventory-grid');
+      const empty = document.getElementById('inventory-empty');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = filtered.map(p => {
+        const isLow = Number(p.stock) <= Number(p.minStock);
+        const margin = Number(p.price) - Number(p.cost);
+        return `
+          <div class="bg-surface-card border ${isLow ? 'border-rose-500/50' : 'border-slate-800 hover:border-slate-700'} rounded-2xl p-4 flex flex-col justify-between gap-3 transition-all">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${p.category}</span>
+                  <h3 class="text-sm sm:text-base font-bold text-white mt-2 leading-snug">${p.brand} ${p.model}</h3>
+                  <p class="text-xs text-cyan-400 font-medium mt-0.5">${p.flavor}${p.puffs ? ` • ${p.puffs}` : ''}</p>
+                </div>
+                <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg ${isLow ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30' : 'bg-[#00ff88]/10 text-[#00ff88] border border-[#00ff88]/25'}">
+                  ${p.stock} pzs
+                </span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 mt-3.5 pt-3 border-t border-slate-800/80 text-center">
+                <div class="bg-[#070a0f] rounded-xl p-2 border border-slate-800/60">
+                  <div class="text-[10px] text-slate-500">Costo</div>
+                  <div class="text-xs font-mono font-semibold text-slate-200 mt-0.5">${fmt(p.cost)}</div>
+                </div>
+                <div class="bg-[#070a0f] rounded-xl p-2 border border-slate-800/60">
+                  <div class="text-[10px] text-slate-500">Venta</div>
+                  <div class="text-xs font-mono font-bold text-white mt-0.5">${fmt(p.price)}</div>
+                </div>
+                <div class="bg-[#070a0f] rounded-xl p-2 border border-emerald-900/40">
+                  <div class="text-[10px] text-emerald-400/80">Margen</div>
+                  <div class="text-xs font-mono font-bold text-[#00ff88] mt-0.5">+${fmt(margin)}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-1.5">
+                <button onclick="adjustStock('${p.id}', -1)" title="Restar 1" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center font-mono font-bold text-sm active:scale-95">−</button>
+                <span class="text-[11px] font-mono text-slate-500 px-1">Mín: ${p.minStock}</span>
+                <button onclick="adjustStock('${p.id}', 1)" title="Sumar 1" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-[#00ff88] flex items-center justify-center font-mono font-bold text-sm active:scale-95">+</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openEditProduct('${p.id}')" title="Editar" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-cyan-400">
+                  <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="deleteProduct('${p.id}')" title="Eliminar" class="p-2 rounded-lg bg-slate-800/80 hover:bg-rose-500/20 text-rose-400">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSales() {
+      const filtered = state.sales.filter(s => state.salesFilter === 'ALL' ? true : s.status === state.salesFilter);
+      const list = document.getElementById('sales-list');
+      const empty = document.getElementById('sales-empty');
+
+      if (filtered.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      list.innerHTML = filtered.map(s => {
+        const isFiado = s.status === 'Fiado';
+        const dateStr = s.createdAt ? new Date(s.createdAt).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '';
+        return `
+          <div class="bg-surface-card border ${isFiado ? 'border-amber-500/40' : 'border-slate-800'} rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ${isFiado ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-[#00ff88]/10 text-[#00ff88] border border-[#00ff88]/30'}">
+                  ${isFiado ? 'FIADO / PENDIENTE' : `COBRADO • ${s.paymentMethod || 'Efectivo'}`}
+                </span>
+                <span class="text-[11px] font-mono text-slate-500">${dateStr}</span>
+              </div>
+              <h4 class="text-sm font-bold text-white">${s.qty}× ${s.productName}</h4>
+              <p class="text-xs text-slate-400">
+                ${s.customer ? `Cliente: <span class="text-slate-200 font-medium">${s.customer}</span>` : 'Venta de mostrador'}
+                ${s.notes ? ` • ${s.notes}` : ''}
+              </p>
+            </div>
+            <div class="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800">
+              <div class="text-left sm:text-right">
+                <div class="text-base font-mono font-bold ${isFiado ? 'text-amber-300' : 'text-[#00ff88]'}">${fmt(s.totalPrice)}</div>
+                <div class="text-[10px] font-mono text-slate-400">Utilidad: +${fmt(s.profit)}</div>
+              </div>
+              ${isFiado ? `
+                <button onclick="markSalePaid('${s.id}')" class="neon-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap">Marcar Pagado</button>
+              ` : ''}
+              <button onclick="deleteSale('${s.id}')" title="Eliminar venta" class="p-2 rounded-lg bg-slate-800/80 hover:bg-rose-500/20 text-rose-400">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCash() {
+      const totalCapital = state.cash.filter(c => c.type === 'Capital').reduce((acc, c) => acc + Number(c.amount), 0);
+      const totalExpenses = state.cash.filter(c => c.type === 'Gasto').reduce((acc, c) => acc + Number(c.amount), 0);
+      const collectedSales = state.sales.filter(s => s.status === 'Pagado').reduce((acc, s) => acc + Number(s.totalPrice), 0);
+      const available = totalCapital + collectedSales - totalExpenses;
+
+      document.getElementById('cash-capital').textContent = fmt(totalCapital);
+      document.getElementById('cash-collected').textContent = fmt(collectedSales);
+      document.getElementById('cash-expenses').textContent = fmt(totalExpenses);
+      document.getElementById('cash-available').textContent = fmt(available);
+
+      const list = document.getElementById('cash-list');
+      const empty = document.getElementById('cash-empty');
+
+      if (state.cash.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      list.innerHTML = state.cash.map(c => {
+        const isCap = c.type === 'Capital';
+        const dateStr = c.createdAt ? new Date(c.createdAt).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '';
+        return `
+          <div class="bg-surface-card border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ${isCap ? 'bg-blue-500/15 text-blue-300 border border-blue-500/30' : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'}">
+                  ${isCap ? 'APORTE CAPITAL' : 'GASTO / RESURTIDO'}
+                </span>
+                <span class="text-[11px] font-mono text-slate-500">${dateStr}</span>
+              </div>
+              <p class="text-sm font-semibold text-white mt-1">${c.concept}</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-base font-mono font-bold ${isCap ? 'text-blue-400' : 'text-rose-400'}">${isCap ? '+' : '−'}${fmt(c.amount)}</span>
+              <button onclick="deleteCash('${c.id}')" title="Eliminar" class="p-2 rounded-lg bg-slate-800/80 hover:bg-rose-500/20 text-rose-400">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Funciones globales para UI
+    window.switchTab = (tab) => { state.activeTab = tab; renderTabsUI(); };
+    window.setCategoryFilter = (cat) => { state.categoryFilter = cat; renderTabsUI(); renderInventory(); };
+    window.filterLowStockQuick = () => { state.activeTab = 'inventory'; state.categoryFilter = 'LOW_STOCK'; renderAll(); };
+    window.setSalesFilter = (f) => { state.salesFilter = f; renderTabsUI(); renderSales(); };
+    window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
+
+    // Guardar Producto
+    window.openProductModal = () => {
+      document.getElementById('product-form').reset();
+      document.getElementById('prod-id').value = '';
+      document.getElementById('product-modal-title').textContent = 'Agregar Vape';
+      document.getElementById('product-modal').classList.remove('hidden');
+    };
+
+    window.openEditProduct = (id) => {
+      const p = state.inventory.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('prod-id').value = p.id;
+      document.getElementById('prod-brand').value = p.brand || '';
+      document.getElementById('prod-model').value = p.model || '';
+      document.getElementById('prod-flavor').value = p.flavor || '';
+      document.getElementById('prod-puffs').value = p.puffs || '';
+      document.getElementById('prod-category').value = p.category || 'Desechables';
+      document.getElementById('prod-stock').value = p.stock ?? 0;
+      document.getElementById('prod-min-stock').value = p.minStock ?? 2;
+      document.getElementById('prod-cost').value = p.cost ?? 0;
+      document.getElementById('prod-price').value = p.price ?? 0;
+      document.getElementById('product-modal-title').textContent = 'Editar Vape';
+      document.getElementById('product-modal').classList.remove('hidden');
+    };
+
+    window.saveProduct = async (e) => {
+      e.preventDefault();
+      if (!db) { showToast('Sin conexión a Firestore', 'error'); return; }
+      const id = document.getElementById('prod-id').value || `vape-${Date.now()}`;
+      const existing = state.inventory.find(x => x.id === id);
+      const data = {
+        brand: document.getElementById('prod-brand').value.trim(),
+        model: document.getElementById('prod-model').value.trim(),
+        flavor: document.getElementById('prod-flavor').value.trim(),
+        puffs: document.getElementById('prod-puffs').value.trim(),
+        category: document.getElementById('prod-category').value,
+        stock: Number(document.getElementById('prod-stock').value),
+        minStock: Number(document.getElementById('prod-min-stock').value),
+        cost: Number(document.getElementById('prod-cost').value),
+        price: Number(document.getElementById('prod-price').value),
+        createdAt: existing?.createdAt || Date.now()
+      };
+      try {
+        await setDoc(docRef('vape_inventory', id), data);
+        closeModal('product-modal');
+        showToast(existing ? 'Vape actualizado en Firestore' : 'Vape agregado al inventario');
+      } catch (err) {
+        console.error(err);
+        showToast('Error al guardar el producto: ' + (err.message || err), 'error');
+      }
+    };
+
+    window.adjustStock = async (id, delta) => {
+      const p = state.inventory.find(x => x.id === id);
+      if (!p || !db) return;
+      const newStock = Math.max(0, Number(p.stock) + delta);
+      try {
+        await setDoc(docRef('vape_inventory', id), { ...p, stock: newStock });
+      } catch (err) {
+        showToast('Error al ajustar stock', 'error');
+      }
+    };
+
+    window.deleteProduct = async (id) => {
+      if (!db) return;
+      try {
+        await deleteDoc(docRef('vape_inventory', id));
+        showToast('Producto eliminado', 'info');
+      } catch (err) {
+        showToast('Error al eliminar', 'error');
+      }
+    };
+
+    // Ventas
+    window.openSaleModal = () => {
+      const sel = document.getElementById('sale-product');
+      const available = state.inventory.filter(p => Number(p.stock) > 0);
+      if (available.length === 0) {
+        showToast('Agrega vapes con stock disponible antes de vender', 'error');
+        return;
+      }
+      sel.innerHTML = available.map(p => `<option value="${p.id}">${p.brand} ${p.model} (${p.flavor}) — Disp: ${p.stock} | ${fmt(p.price)}</option>`).join('');
+      document.getElementById('sale-form').reset();
+      document.getElementById('sale-qty').value = 1;
+      onSaleProductChange();
+      document.getElementById('sale-modal').classList.remove('hidden');
+    };
+
+    window.onSaleProductChange = () => {
+      const id = document.getElementById('sale-product').value;
+      const p = state.inventory.find(x => x.id === id);
+      if (p) {
+        document.getElementById('sale-unit-price').value = p.price;
+        updateSaleTotalPreview();
+      }
+    };
+
+    window.updateSaleTotalPreview = () => {
+      const qty = Number(document.getElementById('sale-qty').value || 0);
+      const price = Number(document.getElementById('sale-unit-price').value || 0);
+      document.getElementById('sale-total-preview').textContent = fmt(qty * price);
+    };
+
+    window.saveSale = async (e) => {
+      e.preventDefault();
+      if (!db) return;
+      const prodId = document.getElementById('sale-product').value;
+      const p = state.inventory.find(x => x.id === prodId);
+      const qty = Number(document.getElementById('sale-qty').value);
+      const unitPrice = Number(document.getElementById('sale-unit-price').value);
+      const [status, paymentMethod] = document.getElementById('sale-payment').value.split('|');
+
+      if (!p || qty <= 0) return;
+      if (qty > Number(p.stock)) {
+        showToast(`Solo tienes ${p.stock} piezas disponibles`, 'error');
+        return;
+      }
+
+      const saleId = `sale-${Date.now()}`;
+      const totalPrice = qty * unitPrice;
+      const profit = (unitPrice - Number(p.cost)) * qty;
+
+      try {
+        await setDoc(docRef('vape_sales', saleId), {
+          productId: p.id,
+          productName: `${p.brand} ${p.model} (${p.flavor})`,
+          qty,
+          unitPrice,
+          totalPrice,
+          profit,
+          status,
+          paymentMethod,
+          customer: document.getElementById('sale-customer').value.trim(),
+          notes: document.getElementById('sale-notes').value.trim(),
+          createdAt: Date.now()
+        });
+        await setDoc(docRef('vape_inventory', p.id), { ...p, stock: Number(p.stock) - qty });
+        closeModal('sale-modal');
+        showToast(status === 'Fiado' ? 'Venta fiada registrada y stock descontado' : 'Venta cobrada y stock descontado');
+      } catch (err) {
+        console.error(err);
+        showToast('Error al registrar la venta', 'error');
+      }
+    };
+
+    window.markSalePaid = async (id) => {
+      const s = state.sales.find(x => x.id === id);
+      if (!s || !db) return;
+      try {
+        await setDoc(docRef('vape_sales', id), { ...s, status: 'Pagado', paymentMethod: 'Liquidado' });
+        showToast('Fiado marcado como pagado');
+      } catch (err) {
+        showToast('Error al actualizar venta', 'error');
+      }
+    };
+
+    window.deleteSale = async (id) => {
+      if (!db) return;
+      try {
+        await deleteDoc(docRef('vape_sales', id));
+        showToast('Registro de venta eliminado', 'info');
+      } catch (err) {
+        showToast('Error al eliminar venta', 'error');
+      }
+    };
+
+    // Caja & Gastos
+    window.openCashModal = (type) => {
+      document.getElementById('cash-form').reset();
+      document.getElementById('cash-type').value = type || 'Gasto';
+      document.getElementById('cash-modal-title').textContent = type === 'Capital' ? 'Aportar Capital' : 'Registrar Gasto / Resurtido';
+      document.getElementById('cash-modal').classList.remove('hidden');
+    };
+
+    window.saveCashMove = async (e) => {
+      e.preventDefault();
+      if (!db) return;
+      const id = `cash-${Date.now()}`;
+      try {
+        await setDoc(docRef('vape_cash_movements', id), {
+          type: document.getElementById('cash-type').value,
+          concept: document.getElementById('cash-concept').value.trim(),
+          amount: Number(document.getElementById('cash-amount').value),
+          createdAt: Date.now()
+        });
+        closeModal('cash-modal');
+        showToast('Movimiento de caja guardado');
+      } catch (err) {
+        showToast('Error al guardar movimiento', 'error');
+      }
+    };
+
+    window.deleteCash = async (id) => {
+      if (!db) return;
+      try {
+        await deleteDoc(docRef('vape_cash_movements', id));
+        showToast('Movimiento eliminado', 'info');
+      } catch (err) {
+        showToast('Error al eliminar movimiento', 'error');
+      }
+    };
+
+    // Exportar / Importar JSON
+    window.exportJSON = () => {
+      const payload = {
+        app: 'VapeControl Pro',
+        exportedAt: new Date().toISOString(),
+        data: {
+          inventory: state.inventory,
+          sales: state.sales,
+          cash: state.cash
+        }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `VapeControl_Respaldo_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON descargado');
+    };
+
+    window.importJSON = async (event) => {
+      const file = event.target.files?.[0];
+      if (!file || !db) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const d = parsed.data || parsed;
+        let count = 0;
+        if (Array.isArray(d.inventory)) {
+          for (const item of d.inventory) {
+            const id = item.id || `vape-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            await setDoc(docRef('vape_inventory', id), item);
+            count++;
+          }
+        }
+        if (Array.isArray(d.sales)) {
+          for (const item of d.sales) {
+            const id = item.id || `sale-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            await setDoc(docRef('vape_sales', id), item);
+          }
+        }
+        if (Array.isArray(d.cash)) {
+          for (const item of d.cash) {
+            const id = item.id || `cash-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            await setDoc(docRef('vape_cash_movements', id), item);
+          }
+        }
+        showToast(`Respaldo importado (${count} productos)`);
+      } catch (err) {
+        console.error(err);
+        showToast('El archivo JSON no es válido', 'error');
+      } finally {
+        event.target.value = '';
+      }
+    };
+
+    // Iniciar
+    window.addEventListener('DOMContentLoaded', () => {
+      initFirebase();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
